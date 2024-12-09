@@ -19,7 +19,7 @@ add_executable(
 
 target_link_libraries(
     battle_ship_tests
-    argparser
+    LibFunc
     GTest::gtest_main
 )
 

@@ -13,7 +13,6 @@ std::vector<std::string> SplitString(const std::string& str) {
 }
 
 int main() {
-    Role role;
     Game game;
     CommandParser parser;
 
@@ -23,13 +22,11 @@ int main() {
 
         auto result = parser.ParseCommand(cmd, game);
 
-        std::cout << result.first;
+        std::cout << result.first << std::endl;
         
         if (result.second == ResultParse::Exit) {
             return 0;
         }
-
-        std::vector<std::string> words = SplitString(cmd);
     }
 
     return 0;

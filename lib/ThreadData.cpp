@@ -9,6 +9,7 @@ std::pair<std::string, ResultParse> CommandParser::ParseCommand(std::string cmd,
     } else if (cmd == "ping") {
         result = {"pong", ResultParse::Correct};
     } else if (cmd == "create master") {
+        game.MasterRules();
         result = {"ok", ResultParse::Correct};
     } else if (cmd == "create slave") {
         result = {"ok", ResultParse::Correct};
