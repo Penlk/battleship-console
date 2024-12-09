@@ -1,0 +1,1 @@
+add_library(LibFunc Playing.h Playing.cpp ThreadData.h ThreadData.cpp)
