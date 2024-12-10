@@ -4,21 +4,21 @@
 #include "../lib/Playing.h"
 
 int main() {
-    Game game;
-    CommandParser parser;
+    // Game game;
+    // CommandParser parser;
 
-    while (true) {
-        std::string cmd;
-        std::getline(std::cin, cmd);
+    // while (true) {
+    //     std::string cmd;
+    //     std::getline(std::cin, cmd);
 
-        auto result = parser.ParseCommand(cmd, game);
+    //     auto result = parser.ParseCommand(cmd, game);
 
-        std::cout << result.first << std::endl;
+    //     std::cout << result.first << std::endl;
         
-        if (result.second == ResultCommand::Exit) {
-            return 0;
-        }
-    }
+    //     if (result.second == ResultCommand::Exit) {
+    //         return 0;
+    //     }
+    // }
 
     return 0;
 }

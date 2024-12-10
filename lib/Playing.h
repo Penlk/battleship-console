@@ -2,28 +2,89 @@
 #include <cinttypes>
 #include <unordered_map>
 #include <bitset>
+#include <cassert>
+#include <iostream>
+
+#pragma pack(push, 1)
 
 enum ResultCommand {Exit, Correct, Failed};
+enum TypeShot {Miss, Hit, Kill};
 
 class Ship {
 public:
+    static const uint16_t maximumSizeShip = 4;
     enum Rotation {Vertical, Horizontal};
 
-    Ship(std::pair<uint64_t, uint64_t> coord, Rotation rotate, uint8_t sizeShip);
+    Ship() = default;
 
-    Ship(std::pair<uint64_t, uint64_t> coord, const std::string& rotate, uint8_t sizeShip);
+    Ship(Rotation rotate, uint8_t sizeShip);
+
+    Ship(const std::string& rotate, uint8_t sizeShip);
+
+    bool ShootCell(uint8_t i);
 
     std::string ConvertRotationToString();
 
     Rotation ConvertStringToRotation(std::string rotate);
 
+    bool IsKill();
+
 private:
-    std::pair<uint64_t, uint64_t> pos;
     uint8_t sizeShip;
     Rotation rotation;
 
-    static const int16_t maximumSizeShip = 4;
     std::bitset<maximumSizeShip> CellExists;
+};
+
+class DynamicBitMatrix {
+private:
+    uint64_t width, height;
+    std::vector<uint8_t> bits;
+
+    uint64_t ByteIndex(uint64_t x, uint64_t y) const {
+        assert(x < width && y < height && "Out of range");
+        return (y * width + x) / 8;
+    }
+
+    uint8_t BitOffset(uint64_t x, uint64_t y) const {
+        return (y * width + x) % 8;
+    }
+
+public:
+    DynamicBitMatrix(uint64_t width, uint64_t height)
+        : width(width), height(height), 
+          bits((width * height + 7) / 8, 0) {}
+
+    void Set(uint64_t x, uint64_t y, bool value = true) {
+        uint64_t byteIndex = ByteIndex(x, y);
+        uint8_t bitOffset = BitOffset(x, y);
+
+        if (value) {
+            bits[byteIndex] |= (1 << bitOffset);
+        } else {
+            bits[byteIndex] &= ~(1 << bitOffset);
+        }
+    }
+
+    void Reset(uint64_t x, uint64_t y) {
+        Set(x, y, false);
+    }
+
+    bool GetValue(uint64_t x, uint64_t y) const {
+        uint64_t byteIndex = ByteIndex(x, y);
+        uint8_t bitOffset = BitOffset(x, y);
+
+        return (bits[byteIndex] >> bitOffset) & 1;
+    }
+
+    void Print() const {
+        for (uint64_t y = 0; y < height; ++y) {
+            for (uint64_t x = 0; x < width; ++x) {
+                std::cout << GetValue(x, y);
+            }
+            std::cout << '\n';
+        }
+    }
 };
 
 class FieldParent {
@@ -33,7 +94,7 @@ protected:
     uint64_t counterShip[4];
 
     struct PairHash {
-        std::size_t operator()(const std::pair<uint64_t, uint64_t>& p) const {
+        uint64_t operator()(const std::pair<uint64_t, uint64_t>& p) const {
             return std::hash<uint64_t>()(p.first) ^ (std::hash<uint64_t>()(p.second) << 1);
         }
     };
@@ -49,20 +110,21 @@ public:
 };
 
 
+
 class FieldProgram : public FieldParent {
 private:
     std::unordered_map<std::pair<uint64_t, uint64_t>, Ship, PairHash> data;
 public:
     bool SetShip(std::pair<uint64_t, uint64_t> key, Ship ship);
 
-    bool 
+    TypeShot CheckNearbyShip(std::pair<uint64_t, uint64_t> coord);
 };
 
 class FieldEnemy : public FieldParent {
 private:
-    static const uint16_t sizeSide = (64 * 64);
-    std::unordered_map<std::pair<uint64_t, uint64_t>, std::bitset<sizeSide>*, PairHash> rakedCells;
+    DynamicBitMatrix rakedCells;
 public:
+    bool Shoot(std::pair<uint64_t, uint64_t> coord);
 };
 
 struct Rules {
@@ -80,6 +142,8 @@ public:
     virtual void PlacementShips(const FieldProgram& field) = 0;
 
     virtual void MasterRules(Rules& rules) = 0;
+
+    virtual ~Strategy() = default;
 };
 
 class StrategyNo1 : public Strategy {
@@ -90,9 +154,9 @@ class StrategyOrder : public Strategy {
 
 };
 
+
 class Game {
 public:
-    enum TypeShot {Miss, Hit, Kill};
     enum Roles {Nobody, Slave, Master};
 
     std::string ConvertTypeShotToString(TypeShot shot);
@@ -154,3 +218,5 @@ private:
     Game(const Game&) = delete;
     Game& operator=(const Game&) = delete;
 };
+
+#pragma pack(pop)

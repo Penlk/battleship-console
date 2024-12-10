@@ -3,16 +3,25 @@
 #include <string>
 #include "Playing.h"
 
-Ship::Ship(std::pair<uint64_t, uint64_t> coord, Rotation rotate, uint8_t sizeShip) {
-    pos = coord;
+Ship::Ship(Rotation rotate, uint8_t sizeShip) {
     rotation = rotate;
+    this->sizeShip = sizeShip;
+    for (int8_t i = 0; i < sizeShip; ++i) {
+        CellExists[i] = 1;
+    }
+}
+
+Ship::Ship(const std::string& rotate, uint8_t sizeShip) {
+    rotation = ConvertStringToRotation(rotate);
     this->sizeShip = sizeShip;
 }
 
-Ship::Ship(std::pair<uint64_t, uint64_t> coord, const std::string& rotate, uint8_t sizeShip) {
-    pos = coord;
-    rotation = ConvertStringToRotation(rotate);
-    this->sizeShip = sizeShip;
+bool Ship::ShootCell(uint8_t i) {
+    if (!CellExists[i]) {
+        return false;
+    }
+    CellExists[i] = 0;
+    return true;
 }
 
 std::string Ship::ConvertRotationToString() {
@@ -24,6 +33,8 @@ std::string Ship::ConvertRotationToString() {
         assert(0 && 
         "Unknown rotation, please add more descriptions for method Ship::ConvertRotationToString");
     }
+
+    return "F";
 }
 
 Ship::Rotation Ship::ConvertStringToRotation(std::string rotate) {
@@ -34,6 +45,17 @@ Ship::Rotation Ship::ConvertStringToRotation(std::string rotate) {
     } else {
         assert(0 && "Unknown rotation");
     }
+
+    return Rotation::Horizontal;
+}
+
+bool Ship::IsKill() {
+    for (uint16_t i = 0; i < maximumSizeShip; ++i) {
+        if (CellExists[i]) {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool FieldParent::SetWidth(uint64_t width) {
@@ -62,4 +84,47 @@ uint64_t FieldParent::GetWidth() {
 
 uint64_t FieldParent::GetHeight() {
     return height;
+}
+
+bool FieldProgram::SetShip(std::pair<uint64_t, uint64_t> key, Ship ship) {
+    if (data.contains(key)) {
+        return false;
+    }
+
+    data[key] = ship;
+    return true;
+}
+
+TypeShot FieldProgram::CheckNearbyShip(std::pair<uint64_t, uint64_t> coord) {
+    for (int8_t x = 0; x < Ship::maximumSizeShip; ++x) {
+        if (coord.first >= x && data.contains({(uint64_t)coord.first - x, coord.second})) {
+            Ship& thisShip = data[{(uint64_t)coord.first - x, coord.second}];
+            if (thisShip.ShootCell(Ship::maximumSizeShip - x - 1)) {
+                if (thisShip.IsKill()) {
+                    return TypeShot::Kill;
+                }
+
+                return TypeShot::Hit;
+            } else {
+                return TypeShot::Miss;
+            }
+        }
+    }
+
+    for (int8_t y = 0; y < Ship::maximumSizeShip; ++y) {
+        if (coord.first >= y && data.contains({(uint64_t)coord.first, coord.second - y})) {
+            Ship& thisShip = data[{(uint64_t)coord.first, coord.second - y}];
+            if (thisShip.ShootCell(Ship::maximumSizeShip - y - 1)) {
+                if (thisShip.IsKill()) {
+                    return TypeShot::Kill;
+                }
+
+                return TypeShot::Hit;
+            } else {
+                return TypeShot::Miss;
+            }
+        }
+    }
+
+    return TypeShot::Miss;
 }
