@@ -15,66 +15,57 @@ std::string GetWord(const std::vector<std::string>& words, int index) {
     return words[index];
 }
 
-std::pair<std::string, EnumGames::ResultCommand> CommandParser::ParseCommand(std::string cmd, Game& game) {
-    std::pair<std::string, EnumGames::ResultCommand> result = {"failed", EnumGames::ResultCommand::Failed};
+std::pair<std::string, EnumGames::ResultCommand> 
+CommandParser::ParseCommand(const std::string& cmd, Game& game) {
+    
+    std::pair<std::string, EnumGames::ResultCommand> result = 
+    {"failed", EnumGames::ResultCommand::Failed};
 
     std::vector<std::string> words = SplitString(cmd);
 
-    if (cmd == "exit") {
-        result = {"Bye", EnumGames::ResultCommand::Exit};
-    } else if (cmd == "ping") {
-        result = {"pong", EnumGames::ResultCommand::Correct};
-    } else if (cmd == "create master") {
-        result = {"ok", game.SetRole(Game::Roles::Master)};
-    } else if (cmd == "create slave") {
-        result = {"ok", game.SetRole(Game::Roles::Slave)};
-    } else if (cmd == "start") {
-        result = {"ok", game.Start()};
-    } else if (cmd == "stop") {
-        result = {"ok", game.Stop()};
-    } else if (cmd.find("set width ") != std::string::npos) {
-        result = {"ok", game.SetWidth(std::stoull(GetWord(words, 2)))};
-    } else if (cmd == "get width") {
-        result = {std::to_string(game.GetWidth()), EnumGames::ResultCommand::Correct};
-    } else if (cmd.find("set height ") != std::string::npos) {
-        result = {"ok", game.SetHeight(std::stoull(GetWord(words, 2)))};
-    } else if (cmd == "get height") {
-        result = {std::to_string(game.GetHeight()), EnumGames::ResultCommand::Correct};
-    } else if (cmd.find("set count ") != std::string::npos) {
-        result = {"ok", game.SetCount(std::stoull(GetWord(words, 2)), std::stoul(words[3]))};
-    } else if (cmd.find("get count ") != std::string::npos) {
-        result = {std::to_string(game.GetCount(std::stoull(GetWord(words, 2)))), EnumGames::ResultCommand::Correct};
-    } else if (cmd.find("set strategy ") != std::string::npos) {
-        if (GetWord(words, 2) == "ordered") {
+    if (cmd == "exit") result = {"Bye", EnumGames::ResultCommand::Exit};
+    else if (cmd == "ping") result = {"pong", EnumGames::ResultCommand::Correct};
+    else if (cmd == "create master") result = {"ok", game.SetRole(Game::Roles::Master)};
+    else if (cmd == "create slave") result = {"ok", game.SetRole(Game::Roles::Slave)};
+    else if (cmd == "start") result = {"ok", game.Start()};
+    else if (cmd == "stop") result = {"ok", game.Stop()};
+    else if (cmd == "get width") result = {std::to_string(game.GetWidth()), EnumGames::ResultCommand::Correct};
+    else if (cmd == "get height") result = {std::to_string(game.GetHeight()), EnumGames::ResultCommand::Correct};
+    else if (cmd == "finished") result = {BoolToString(game.IsFinished()), EnumGames::ResultCommand::Correct};
+    else if (cmd == "win") result = {BoolToString(game.IsWin()), EnumGames::ResultCommand::Correct};
+    else if (cmd == "lose") result = {BoolToString(game.IsLose()), EnumGames::ResultCommand::Correct};
+    else if (cmd.find("set width ") == 0) result = {"ok", game.SetWidth(std::stoull(GetWord(words, 2)))};
+    else if (cmd.find("set height ") == 0) result = {"ok", game.SetHeight(std::stoull(GetWord(words, 2)))};
+    else if (cmd.find("dump ") == 0) result = {"ok", game.Dump(GetWord(words, 1))};
+    else if (cmd.find("load ") == 0) result = {"ok", game.Load(GetWord(words, 1))};
+    else if (cmd == "shot") result = {PairToString(game.Shooting()), EnumGames::ResultCommand::Correct};
+
+    else if (cmd.find("set count ") == 0) {
+        uint64_t param1 = std::stoull(GetWord(words, 2));
+        uint32_t param2 = std::stoul(GetWord(words, 3));
+        result = {"ok", game.SetCount(param1, param2)};
+    }
+
+    else if (cmd.find("set strategy ") == 0) {
+        std::string strategy = GetWord(words, 2);
+        if (strategy == "ordered") {
             game.SetStrategy(EnumGames::NameStrategies::Ordered);
-        } else if (GetWord(words, 2) == "custom") {
+        } else if (strategy == "custom") {
             game.SetStrategy(EnumGames::NameStrategies::Custom);
         }
-        else {
-            //Something
-        }
+        result = {"ok", EnumGames::ResultCommand::Correct};
+    }
 
+    else if (cmd.find("shot ") == 0) {
+        uint64_t x = std::stoull(GetWord(words, 1));
+        uint64_t y = std::stoull(GetWord(words, 2));
+        result = {ConvertTypeShotToString(game.Raked({x, y})), EnumGames::ResultCommand::Correct};
+    }
+
+    else if (cmd.find("set result ") == 0) {
+        EnumGames::TypeShot shot = EnumGames::ConvertStringToTypeShot(GetWord(words, 2));
+        game.SetResultShoot(shot);
         result = {"ok", EnumGames::ResultCommand::Correct};
-    } else if (cmd.find("shot ") != std::string::npos) {
-        std::pair<uint64_t, uint64_t> coord = {std::stoull(GetWord(words, 1)), std::stoull(GetWord(words, 2))};
-        result = {ConvertTypeShotToString(game.Raked(coord)), EnumGames::ResultCommand::Correct};
-    } else if (cmd == "shot") {
-        result = {PairToString(game.Shooting()), EnumGames::ResultCommand::Correct};
-    } else if (cmd.find("set result ") != std::string::npos) {
-        game.SetResultShoot(EnumGames::ConvertStringToTypeShot(GetWord(words, 2)));
-        result = {"ok", EnumGames::ResultCommand::Correct};
-    } else if (cmd == "finished") {
-        result = {BoolToString(game.IsFinished()), EnumGames::ResultCommand::Correct};
-    } else if (cmd == "win") {
-        result = {BoolToString(game.IsWin()), EnumGames::ResultCommand::Correct};
-    } else if (cmd == "lose") {
-        result = {BoolToString(game.IsLose()), EnumGames::ResultCommand::Correct};
-    } else if (cmd.find("dump ") != std::string::npos) {
-        result = {"ok", game.Dump(GetWord(words, 1))};
-    } else if (cmd.find("load ") != std::string::npos) {
-        result = {"ok", game.Load(GetWord(words, 1))};
-    } else {
-        return {"What is this??????\nI just don't do anything", EnumGames::ResultCommand::Failed};
     }
 
     if (result.second == EnumGames::ResultCommand::Failed) {

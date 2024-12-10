@@ -1,7 +1,4 @@
-#include <string>
-#include <iostream>
-#include "../lib/ThreadData.h"
-#include "../lib/Playing.h"
+#include "main.h"
 
 int main() {
     Game game;
@@ -16,9 +13,9 @@ int main() {
         std::cout << result.first << std::endl;
         
         if (result.second == EnumGames::ResultCommand::Exit) {
-            return 0;
+            return EXIT_SUCCESS;
         }
     }
 
-    return 0;
+    return EXIT_SUCCESS;
 }

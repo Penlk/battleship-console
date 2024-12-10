@@ -7,7 +7,9 @@ void Strategy::UpdateLastSuccefulShot(std::pair<uint64_t, uint64_t> coord) {
     lastSuccefulShotsToShip.push_back(coord);
 }
 
-void Strategy::ClearSuccefulsShots(FieldEnemy& field) {
+void Strategy::ClearSuccefulsShots(EnemyField& field) {
+    field.DecreaseCountShip(lastSuccefulShotsToShip.size());
+
     for (std::pair<uint64_t, uint64_t> el : lastSuccefulShotsToShip) {
         std::pair<uint64_t, uint64_t> coord = el;
         field.SetCellsNearby(coord);
@@ -16,13 +18,13 @@ void Strategy::ClearSuccefulsShots(FieldEnemy& field) {
     lastSuccefulShotsToShip.clear();
 }
 
-std::pair<uint64_t, uint64_t> StrategyOrder::Shooting(FieldEnemy& field) {
+std::pair<uint64_t, uint64_t> StrategyOrder::Shooting(EnemyField& field) {
     lastShotOrdered.first = (lastShotOrdered.first + 1) % field.GetWidth();
     lastShotOrdered.second = (lastShotOrdered.second + 1) % field.GetHeight();
     return lastShotOrdered;
 }
 
-void StrategyOrder::PlacementShips(FieldProgram& field) {
+void StrategyOrder::PlacementShips(ProgramField& field) {
     std::pair<uint64_t, uint64_t> cord = {0, 0};
     for (uint8_t i = Ship::maximumSizeShip; i > 1; --i) {
         bool rotate = false;
@@ -60,63 +62,36 @@ void StrategyOrder::MasterRules(Rules& rules) {
     rules.counterShip[3] = 1;
 }
 
-std::pair<uint64_t, uint64_t> StrategyNo1::Shooting(FieldEnemy& field) {
+std::pair<uint64_t, uint64_t> StrategyNo1::Shooting(EnemyField& field) {
     uint64_t width = field.GetWidth();
     uint64_t height = field.GetHeight();
 
     if (lastSuccefulShotsToShip.size() == 0) {
-
-        if (lastRow >= height) {
+        if (diag >= 3) {
+            for (; lastRow < height; ++lastRow) {
+                for (uint64_t x = (3 - (lastRow + (diag == 3 ? 2 : 0)) % 4); x < width; x += 4) {
+                    std::pair<uint64_t, uint64_t> coord = {x, lastRow};
+                    if (!field.IsShoot(coord)) {
+                        field.Shoot(coord);
+                        return coord;
+                    }
+                }
+            }
             lastRow = 0;
             --diag;
         }
 
-        switch (diag) {
-        case 4:
-            for (; lastRow < height; ++lastRow) {
-                for (uint64_t x = 3 - lastRow % 4; x < width; x += 4) {
-                    std::pair<uint64_t, uint64_t> coord = {x, lastRow};
-                    if (!field.IsShoot(coord)) {
-                        field.Shoot(coord);
-                        return coord;
-                    }
+        for (; lastRow < height; ++lastRow) {
+            for (uint64_t x = 0; x < width; ++x) {
+                std::pair<uint64_t, uint64_t> coord = {x, lastRow};
+                if (!field.IsShoot(coord)) {
+                    field.Shoot(coord);
+                    return coord;
                 }
             }
-            break;
-        
-        case 3:
-            for (; lastRow < height; ++lastRow) {
-                for (uint64_t x = 3 - (lastRow + 2) % 4; x < width; x += 4) {
-                    std::pair<uint64_t, uint64_t> coord = {x, lastRow};
-                    if (!field.IsShoot(coord)) {
-                        field.Shoot(coord);
-                        return coord;
-                    }
-                }
-            }
-            break;
-        default:
-            for (; lastRow < height; ++lastRow) {
-                for (uint64_t x = lastRow % 2; x < width; x += 2) {
-                    std::pair<uint64_t, uint64_t> coord = {x, lastRow};
-                    if (!field.IsShoot(coord)) {
-                        field.Shoot(coord);
-                        return coord;
-                    }
-                }
-            }
-            break;
         }
     } else {
-        EnumGames::Rotation rot = EnumGames::Rotation::Horizontal;
-
-        if (lastSuccefulShotsToShip.size() >= 2) {
-            if (lastSuccefulShotsToShip[0].first == lastSuccefulShotsToShip[1].first) {
-                rot = EnumGames::Rotation::Vertical;
-            } else {
-                rot = EnumGames::Rotation::Horizontal;
-            }
-        }
+        EnumGames::Rotation rotation = DetermineRotation();
 
         std::pair<uint64_t, uint64_t> maxCord = lastSuccefulShotsToShip[0];
         std::pair<uint64_t, uint64_t> minCord = lastSuccefulShotsToShip[0];
@@ -129,55 +104,73 @@ std::pair<uint64_t, uint64_t> StrategyNo1::Shooting(FieldEnemy& field) {
         }
 
         if (lastSuccefulShotsToShip.size() == 1) {
-            std::pair<int8_t, int8_t> dcord[] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-
-            for (uint8_t i = 0; i < 4; ++i) {
-                if ((maxCord.first == 0 && dcord[i].first == -1) || (maxCord.first == field.GetWidth() - 1 && dcord[i].first == 1)) {
-                    continue;
-                }
-
-                if ((maxCord.second == 0 && dcord[i].second == -1) || (maxCord.second == field.GetWidth() - 1 && dcord[i].second == 1)) {
-                    continue;
-                }
-
-                if (!field.IsShoot({maxCord.first + dcord[i].first, maxCord.second + dcord[i].second})) {
-                    field.Shoot({maxCord.first + dcord[i].first, maxCord.second + dcord[i].second});
-                    return {maxCord.first + dcord[i].first, maxCord.second + dcord[i].second};
-                }
-            }
+            return HandleSingleSuccessfulShot(field, maxCord);
         }
 
-        if (rot == EnumGames::Rotation::Horizontal) {
-            if (maxCord.first == field.GetWidth() - 1 || field.IsShoot({maxCord.first + 1, maxCord.second})) {
-                field.Shoot({minCord.first - 1, maxCord.second});
-                return {minCord.first - 1, maxCord.second};
-            } else if (minCord.first == 0 || field.IsShoot({minCord.first - 1, maxCord.second})) {
-                field.Shoot({maxCord.first + 1, maxCord.second});
-                return {maxCord.first + 1, maxCord.second};
-            } else {
-                field.Shoot({minCord.first - 1, maxCord.second});
-                return {minCord.first - 1, maxCord.second};
-            }
-        } else if (rot == EnumGames::Rotation::Vertical) {
-            if (maxCord.second == field.GetHeight() - 1 || field.IsShoot({maxCord.first, maxCord.second + 1})) {
-                field.Shoot({maxCord.first, minCord.second - 1});
-                return {maxCord.first, minCord.second - 1};
-            } else if (minCord.second == 0 || field.IsShoot({maxCord.first, minCord.second - 1})) {
-                field.Shoot({maxCord.first, maxCord.second + 1});
-                return {maxCord.first, maxCord.second + 1};
-            } else {
-                field.Shoot({minCord.first, minCord.second - 1});
-                return {minCord.first, minCord.second - 1};
-            }
+        return HandleRotationShooting(field, minCord, maxCord, rotation);
+    }
+
+    return {0, 0};
+}
+
+EnumGames::Rotation StrategyNo1::DetermineRotation() const {
+    if (lastSuccefulShotsToShip.size() >= 2 &&
+        lastSuccefulShotsToShip[0].first == lastSuccefulShotsToShip[1].first) {
+        return EnumGames::Rotation::Vertical;
+    }
+    return EnumGames::Rotation::Horizontal;
+}
+
+std::pair<uint64_t, uint64_t> StrategyNo1::HandleSingleSuccessfulShot(EnemyField& field,
+const std::pair<uint64_t, uint64_t>& maxCord) {
+
+    std::pair<int8_t, int8_t> directions[] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+
+    for (int i = 0; i < 4; ++i) {
+        auto newCoord = std::make_pair(maxCord.first + directions[i].first, maxCord.second + 
+        directions[i].second);
+
+        if (IsValidCoordinate(newCoord, field) && !field.IsShoot(newCoord)) {
+            field.Shoot(newCoord);
+            return newCoord;
         }
     }
 
     return {0, 0};
 }
 
-void StrategyNo1::PlacementShips(FieldProgram& field) {
+std::pair<uint64_t, uint64_t> StrategyNo1::HandleRotationShooting(EnemyField& field,
+const std::pair<uint64_t, uint64_t>& minCord, const std::pair<uint64_t, uint64_t>& maxCord,
+EnumGames::Rotation rotation) {
+    if (rotation == EnumGames::Rotation::Horizontal) {
+        if (CanShoot(field, {maxCord.first + 1, maxCord.second})) {
+            return PerformShot(field, {maxCord.first + 1, maxCord.second});
+        }
+        return PerformShot(field, {minCord.first - 1, maxCord.second});
+    }
 
+    if (CanShoot(field, {maxCord.first, maxCord.second + 1})) {
+        return PerformShot(field, {maxCord.first, maxCord.second + 1});
+    }
+    return PerformShot(field, {maxCord.first, minCord.second - 1});
+}
 
+bool StrategyNo1::IsValidCoordinate(const std::pair<uint64_t, uint64_t>& coord, 
+const EnemyField& field) const {
+    return coord.first < field.GetWidth() && coord.second < field.GetHeight();
+}
+
+bool StrategyNo1::CanShoot(const EnemyField& field, const std::pair<uint64_t, uint64_t>& coord) const {
+    return IsValidCoordinate(coord, field) && !field.IsShoot(coord);
+}
+
+std::pair<uint64_t, uint64_t> StrategyNo1::PerformShot(EnemyField& field, 
+const std::pair<uint64_t, uint64_t>& coord) {
+    field.Shoot(coord);
+    return coord;
+}
+
+void StrategyNo1::PlacementShips(ProgramField& field) {
     std::pair<uint64_t, uint64_t> cord = {0, 0};
     for (uint8_t i = Ship::maximumSizeShip; i > 1; --i) {
         bool rotate = false;

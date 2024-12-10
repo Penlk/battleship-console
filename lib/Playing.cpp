@@ -24,26 +24,25 @@ EnumGames::ResultCommand Game::Start() {
         }
     }
 
-    if (isStart || !flag) {
+    if (isStart || !flag || !rules.width || !rules.height || !IsCorrectField()) {
         return EnumGames::ResultCommand::Failed;
     }
 
+    myField.SetWidth(rules.width);
+    myField.SetHeight(rules.height);
+    for (uint8_t size = Ship::maximumSizeShip; size > 0; --size) {
+        myField.SetCountShip(size, rules.counterShip[size - 1]);
+    }
+
+    enemyField.SetWidth(rules.width);
+    enemyField.SetHeight(rules.height);
+    for (uint8_t size = Ship::maximumSizeShip; size > 0; --size) {
+        enemyField.SetCountShip(size, rules.counterShip[size - 1]);
+    }
+    enemyField.SetRakedCells();
+
     if (!isFill) {
-        myField.SetWidth(rules.width);
-        myField.SetHeight(rules.height);
-        for (uint8_t size = Ship::maximumSizeShip; size > 0; --size) {
-            myField.SetCountShip(size, rules.counterShip[size - 1]);
-        }
-
-        enemyField.SetWidth(rules.width);
-        enemyField.SetHeight(rules.height);
-        for (uint8_t size = Ship::maximumSizeShip; size > 0; --size) {
-            enemyField.SetCountShip(size, rules.counterShip[size - 1]);
-        }
-        enemyField.SetRakedCells();
-
         usingStrategy->PlacementShips(myField);
-
         isFill = true;
     }
 
@@ -119,12 +118,14 @@ EnumGames::ResultCommand Game::SetStrategy(EnumGames::NameStrategies name) {
         if (usingStrategy) {
             delete usingStrategy;
         }
+        
         usingStrategy = new StrategyOrder();
         return EnumGames::ResultCommand::Correct;
     } else if (name == EnumGames::NameStrategies::Custom) {
         if (usingStrategy) {
             delete usingStrategy;
         }
+
         usingStrategy = new StrategyNo1();
         return EnumGames::ResultCommand::Correct;
     } else {
@@ -243,10 +244,10 @@ EnumGames::ResultCommand Game::Load(std::string path) {
     rules.width = std::stoull(word);
 
     file >> word;
-    rules.height = std::stoul(word);
+    rules.height = std::stoull(word);
 
     while (file >> word) {
-        uint8_t sizeShip = std::stoul(word);
+        uint8_t sizeShip = std::stoull(word);
         if (sizeShip > Ship::maximumSizeShip) {
             return EnumGames::ResultCommand::Failed;
         }
@@ -258,19 +259,11 @@ EnumGames::ResultCommand Game::Load(std::string path) {
 
         std::pair<uint64_t, uint64_t> coord;
         file >> word;
-        coord.first = std::stoul(word);
+        coord.first = std::stoull(word);
 
         file >> word;
-        coord.second = std::stoul(word);
+        coord.second = std::stoull(word);
         myField.SetShip(coord, Ship(rot, sizeShip), true);
-    }
-
-    for (uint8_t size = Ship::maximumSizeShip; size > 0; --size) {
-        myField.SetCountShip(size, rules.counterShip[size - 1]);
-    }
-
-    for (uint8_t size = Ship::maximumSizeShip; size > 0; --size) {
-        enemyField.SetCountShip(size, rules.counterShip[size - 1]);
     }
 
     isFill = true;

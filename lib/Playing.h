@@ -11,8 +11,6 @@
 #include "Strategies.h"
 #include "Functions.h"
 
-#pragma pack(push, 1)
-
 class Game {
 public:
     Game() = default;
@@ -40,9 +38,9 @@ public:
     EnumGames::ResultCommand SetStrategy(EnumGames::NameStrategies name);
 
     EnumGames::TypeShot Raked(std::pair<uint64_t, uint64_t> coord);
-//Не забудь обновить все классы с ним связанные
+
     std::pair<uint64_t, uint64_t> Shooting();
-//То же самое
+
     EnumGames::ResultCommand SetResultShoot(EnumGames::TypeShot shotStatus);
 
     bool IsFinished();
@@ -58,19 +56,17 @@ public:
     ~Game();
 
 private:
+    bool IsCorrectField();
+
+    Game(const Game&) = delete;
+    Game& operator=(const Game&) = delete;
+
     Rules rules;
-    FieldEnemy enemyField;
-    FieldProgram myField;
+    EnemyField enemyField;
+    ProgramField myField;
     Strategy* usingStrategy = new StrategyNo1();
     bool isStart = false;
     bool isFill = false;
     
     Roles MyRole = Roles::Nobody;
-
-    bool IsCorrectField();
-
-    Game(const Game&) = delete;
-    Game& operator=(const Game&) = delete;
 };
-
-#pragma pack(pop)

@@ -2,7 +2,7 @@
 #include "Enums.h"
 #include "Functions.h"
 
-bool FieldParent::SetWidth(uint64_t width) {
+bool ParentField::SetWidth(uint64_t width) {
     if (width <= 0) {
         return false;
     }
@@ -11,7 +11,7 @@ bool FieldParent::SetWidth(uint64_t width) {
     return true;
 }
 
-bool FieldParent::SetHeight(uint64_t height) {
+bool ParentField::SetHeight(uint64_t height) {
     if (height <= 0) {
         return false;
     }
@@ -20,25 +20,31 @@ bool FieldParent::SetHeight(uint64_t height) {
     return true;
 }
 
-void FieldParent::SetCountShip(uint8_t sizeShip, uint64_t count) {
+void ParentField::SetCountShip(uint8_t sizeShip, uint64_t count) {
     assert(sizeShip <= Ship::maximumSizeShip);
 
     counterShip[sizeShip - 1] = count;
 }
 
-uint64_t FieldParent::GetWidth() const {
+uint64_t ParentField::GetWidth() const {
     return width;
 }
 
-uint64_t FieldParent::GetHeight() const {
+uint64_t ParentField::GetHeight() const {
     return height;
 }
 
-uint64_t FieldParent::GetCountShip(uint8_t shipSize) const {
+uint64_t ParentField::GetCountShip(uint8_t shipSize) const {
     return counterShip[shipSize - 1];
 }
 
-bool FieldProgram::SetShip(std::pair<uint64_t, uint64_t> key, Ship ship, bool flagLoad) {
+void ParentField::DecreaseCountShip(uint8_t shipSize) {
+    if (counterShip[shipSize - 1]) {
+        --counterShip[shipSize - 1];
+    }
+}
+
+bool ProgramField::SetShip(std::pair<uint64_t, uint64_t> key, Ship ship, bool flagLoad) {
     if (data.contains(key)) {
         return false;
     }
@@ -52,15 +58,19 @@ bool FieldProgram::SetShip(std::pair<uint64_t, uint64_t> key, Ship ship, bool fl
     return true;
 }
 
-bool FieldProgram::CheckNearbyShip(std::pair<uint64_t, uint64_t> coord) {
+bool ProgramField::CheckNearbyShip(std::pair<uint64_t, uint64_t> coord) {
     for (int8_t x = 0; x < Ship::maximumSizeShip; ++x) {
-        if (coord.first >= x && data.contains({(uint64_t)coord.first - x, coord.second})) {
+        if (coord.first >= x && 
+            data.contains({static_cast<uint64_t>(coord.first - x), coord.second})) {
+
             return true;
         }
     }
 
     for (int8_t y = 0; y < Ship::maximumSizeShip; ++y) {
-        if (coord.first >= y && data.contains({(uint64_t)coord.first, coord.second - y})) {
+        if (coord.first >= y && 
+            data.contains({coord.first, static_cast<uint64_t>(coord.second - y)})) {
+
             return true;
         }
     }
@@ -68,7 +78,7 @@ bool FieldProgram::CheckNearbyShip(std::pair<uint64_t, uint64_t> coord) {
     return false;
 }
 
-bool FieldProgram::ShipOneNearbyOtherShip(std::pair<uint64_t, uint64_t> coord) {
+bool ProgramField::ShipOneNearbyOtherShip(std::pair<uint64_t, uint64_t> coord) {
     for (int dx = -1; dx < 2; ++dx) {
         if (-1 * dx > coord.first && coord.first == width - 1) {
             continue;
@@ -88,12 +98,16 @@ bool FieldProgram::ShipOneNearbyOtherShip(std::pair<uint64_t, uint64_t> coord) {
     return false;
 }
 
-EnumGames::TypeShot FieldProgram::ShootAtShip(std::pair<uint64_t, uint64_t> coord) {
+EnumGames::TypeShot ProgramField::ShootAtShip(std::pair<uint64_t, uint64_t> coord) {
     for (int8_t x = 0; x < Ship::maximumSizeShip; ++x) {
-        if (coord.first >= x && data.contains({(uint64_t)coord.first - x, coord.second})) {
-            Ship& thisShip = data[{(uint64_t)coord.first - x, coord.second}];
+        if (coord.first >= x && 
+            data.contains({static_cast<uint64_t>(coord.first - x), coord.second})) {
+
+            Ship& thisShip = data[{static_cast<uint64_t>(coord.first - x), coord.second}];
+
             if (thisShip.ShootCell(thisShip.GetSize() - x - 1)) {
                 if (thisShip.IsKill()) {
+                    --counterShip[thisShip.GetSize() - 1];
                     return EnumGames::TypeShot::Kill;
                 }
 
@@ -105,8 +119,11 @@ EnumGames::TypeShot FieldProgram::ShootAtShip(std::pair<uint64_t, uint64_t> coor
     }
 
     for (int8_t y = 0; y < Ship::maximumSizeShip; ++y) {
-        if (coord.first >= y && data.contains({(uint64_t)coord.first, coord.second - y})) {
-            Ship& thisShip = data[{(uint64_t)coord.first, coord.second - y}];
+        if (coord.first >= y && 
+            data.contains({coord.first, static_cast<uint64_t>(coord.second - y)})) {
+
+            Ship& thisShip = data[{coord.first, coord.second - y}];
+
             if (thisShip.ShootCell(Ship::maximumSizeShip - y - 1)) {
                 if (thisShip.IsKill()) {
                     return EnumGames::TypeShot::Kill;
@@ -122,29 +139,29 @@ EnumGames::TypeShot FieldProgram::ShootAtShip(std::pair<uint64_t, uint64_t> coor
     return EnumGames::TypeShot::Miss;
 }
 
-std::vector<std::string> FieldProgram::GetPosShips() {
+std::vector<std::string> ProgramField::GetPosShips() {
     std::vector<std::string> result;
     for (auto& pair : data) {
-        //Переделать получше
         std::string infoShip = std::to_string(pair.second.GetSize()) + " " + 
         pair.second.ConvertRotationToString() + " " + PairToString(pair.first);
+
         result.push_back(infoShip);
     }
 
     return result;
 }
 
-void FieldProgram::ClearData() {
+void ProgramField::ClearData() {
     data.clear();
     data.rehash(0);
 }
 
-bool FieldEnemy::SetRakedCells() {
+bool EnemyField::SetRakedCells() {
     rakedCells = DynamicBitMatrix(width, height);
     return true;
 }
 
-bool FieldEnemy::Shoot(std::pair<uint64_t, uint64_t> coord) {
+bool EnemyField::Shoot(std::pair<uint64_t, uint64_t> coord) {
     if (rakedCells.GetValue(coord)) {
         return false;
     }
@@ -154,7 +171,7 @@ bool FieldEnemy::Shoot(std::pair<uint64_t, uint64_t> coord) {
     return true;
 }
 
-void FieldEnemy::SetCellsNearby(std::pair<uint64_t, uint64_t> coord) {
+void EnemyField::SetCellsNearby(std::pair<uint64_t, uint64_t> coord) {
     for (int dx = -1; dx < 2; ++dx) {
         if (-1 * dx > coord.first || coord.first == width - 1) {
             continue;
@@ -165,15 +182,16 @@ void FieldEnemy::SetCellsNearby(std::pair<uint64_t, uint64_t> coord) {
                 continue;
             }
 
-            Shoot({(uint64_t)(dx + coord.first), (uint64_t)(dy + coord.second)});    
+            Shoot({static_cast<uint64_t>(dx + coord.first),
+                static_cast<uint64_t>(dy + coord.second)});
         }
     }
 }
 
-std::pair<uint64_t, uint64_t> FieldEnemy::GetCoordLastShot() {
+std::pair<uint64_t, uint64_t> EnemyField::GetCoordLastShot() {
     return lastShot;
 }
 
-bool FieldEnemy::IsShoot(std::pair<uint64_t, uint64_t> coord) const {
+bool EnemyField::IsShoot(std::pair<uint64_t, uint64_t> coord) const {
     return rakedCells.GetValue(coord);
 }

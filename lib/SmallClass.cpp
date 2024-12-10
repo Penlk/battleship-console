@@ -29,7 +29,7 @@ std::string Ship::ConvertRotationToString() {
         return "v";
     } else {
         assert(0 && 
-        "Unknown rotation, please add more descriptions for method Ship::ConvertRotationToString");
+"Unknown rotation, please add more descriptions for method Ship::ConvertRotationToString");
     }
 
     return "F";
@@ -75,7 +75,7 @@ uint8_t DynamicBitMatrix::BitOffset(std::pair<uint64_t, uint64_t> coord) const {
 
 DynamicBitMatrix::DynamicBitMatrix(uint64_t width, uint64_t height)
     : width(width), height(height), 
-        bits((width * height + 7) / 8, 0) {}
+    bits((width * height + 7) / 8, 0) {}
 
 void DynamicBitMatrix::Set(std::pair<uint64_t, uint64_t> coord, bool value) {
     uint64_t byteIndex = ByteIndex(coord);

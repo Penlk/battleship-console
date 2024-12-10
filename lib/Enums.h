@@ -4,11 +4,11 @@
 
 namespace EnumGames {
 
-enum ResultCommand {Exit, Correct, Failed};
-enum TypeShot {Miss, Hit, Kill};
-enum Rotation {Vertical, Horizontal};
-enum NameStrategies {Ordered, Custom};
-enum Roles {Nobody, Slave, Master};
+enum class ResultCommand {Exit, Correct, Failed};
+enum class TypeShot {Miss, Hit, Kill};
+enum class Rotation {Vertical, Horizontal};
+enum class NameStrategies {Ordered, Custom};
+enum class Roles {Nobody, Slave, Master};
 
 std::string ConvertTypeShotToString(TypeShot shot);
 
