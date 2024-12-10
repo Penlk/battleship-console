@@ -1,16 +1,7 @@
 #include <string>
 #include <iostream>
-#include <vector>
-#include <sstream>
-#include <fstream>
 #include "../lib/ThreadData.h"
 #include "../lib/Playing.h"
-
-std::vector<std::string> SplitString(const std::string& str) {
-    std::istringstream iss(str);
-
-    return {std::istream_iterator<std::string>(iss), std::istream_iterator<std::string>()};
-}
 
 int main() {
     Game game;
@@ -24,7 +15,7 @@ int main() {
 
         std::cout << result.first << std::endl;
         
-        if (result.second == ResultParse::Exit) {
+        if (result.second == ResultCommand::Exit) {
             return 0;
         }
     }
