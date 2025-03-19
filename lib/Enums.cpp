@@ -17,7 +17,7 @@ std::string EnumGames::ConvertTypeShotToString(EnumGames::TypeShot shot) {
     }
 }
 
-EnumGames::TypeShot EnumGames::ConvertStringToTypeShot(std::string shot) {
+EnumGames::TypeShot EnumGames::ConvertStringToTypeShot(const std::string& shot) {
     if (shot == "miss") {
         return EnumGames::TypeShot::Miss;
     } else if (shot == "hit") {
