@@ -1,4 +1,5 @@
 #include <sstream>
+#include <iterator>
 #include "Functions.h"
 
 std::string PairToString(const std::pair<uint64_t, uint64_t>& pair) {

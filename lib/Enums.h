@@ -12,7 +12,7 @@ enum class Roles {Nobody, Slave, Master};
 
 std::string ConvertTypeShotToString(TypeShot shot);
 
-TypeShot ConvertStringToTypeShot(std::string shot);
+TypeShot ConvertStringToTypeShot(const std::string& shot);
 
 std::string ConvertResultCommandToString(ResultCommand command);
 
